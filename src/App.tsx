@@ -36,7 +36,11 @@ export default function App() {
     if (screen === 'opening') scene?.openCan()
   }, [screen, scene])
 
-  const handleHit = useCallback(() => scene?.shake(), [scene])
+  // 맞힐 때마다 캔이 흔들리고, 캔 둘레에서 탄산 방울이 올라온다
+  const handleHit = useCallback(() => {
+    scene?.shake()
+    scene?.riseBubbles()
+  }, [scene])
   const handleCollected = useCallback(() => setScreen('timing'), [])
   const handleFinish = useCallback((didPass: boolean) => {
     setPassed(didPass)

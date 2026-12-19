@@ -197,17 +197,26 @@ function drawBubble(ctx: CanvasRenderingContext2D, x: number, y: number, r: numb
   ctx.fill()
 }
 
-function bubbleTexture(): THREE.CanvasTexture {
-  const size = 256
+/** 정사각 캔버스에 방울들을 그려 텍스처로 만든다. bubbles는 [가로, 세로, 반지름] 비율 */
+function bubblesTexture(size: number, bubbles: ReadonlyArray<readonly [number, number, number]>): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('2D 캔버스를 만들 수 없습니다')
-  for (const [x, y, r] of BUBBLE_CLUSTER) drawBubble(ctx, x * size, y * size, r * size)
+  for (const [x, y, r] of bubbles) drawBubble(ctx, x * size, y * size, r * size)
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   return texture
+}
+
+function bubbleTexture(): THREE.CanvasTexture {
+  return bubblesTexture(256, BUBBLE_CLUSTER)
+}
+
+/** 방울 하나만 그린 텍스처. 타이밍 성공 때 캔 둘레에서 올라오는 방울이 재료와 같은 모양을 쓰게 한다 */
+export function createSingleBubbleTexture(): THREE.CanvasTexture {
+  return bubblesTexture(96, [[0.5, 0.5, 0.45]])
 }
 
 function createBubble(): IngredientMesh {

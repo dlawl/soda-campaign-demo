@@ -4,6 +4,7 @@ import { CAN_TOP_Y, createCan, type CanRig } from './createCan'
 import { SpinControl } from './SpinControl'
 import { FizzBurst } from './FizzBurst'
 import { IngredientField, type CollectInfo } from './IngredientField'
+import { RiseBubbles } from './RiseBubbles'
 
 // 캔버스 하나, 장면 하나를 화면이 바뀌어도 계속 쓴다.
 // React는 이 클래스를 한 번 만들고, 화면이 바뀔 때 메서드만 부른다.
@@ -53,6 +54,7 @@ export class SceneController {
   private tabAngle = 0
   private readonly mouth = new THREE.Vector3()
   private readonly field = new IngredientField()
+  private readonly rise = new RiseBubbles()
   private readonly raycaster = new THREE.Raycaster()
   private readonly pointer = new THREE.Vector2()
   private onCollect: ((info: CollectInfo) => void) | null = null
@@ -67,6 +69,7 @@ export class SceneController {
     this.can = createCan(this.renderer)
     this.scene.add(this.can.root)
     this.scene.add(this.burst.points)
+    this.scene.add(this.rise.root)
     // 터질 때 캔 위쪽을 분홍으로 비추는 빛. 평소에는 세기 0
     this.flash.position.set(0, CAN_TOP_Y + 0.5, 0.9)
     this.scene.add(this.flash)
@@ -105,6 +108,11 @@ export class SceneController {
     this.shakeLeft = SHAKE_DURATION
   }
 
+  /** 타이밍 성공 때 부른다. 캔 둘레 아래에서 탄산 방울이 올라온다 */
+  riseBubbles() {
+    this.rise.emit()
+  }
+
   /** 세 번 성공하면 부른다. 고리가 젖혀지고 분홍 음료가 터져 나온다 */
   openCan() {
     this.openingTime = 0
@@ -117,6 +125,7 @@ export class SceneController {
     this.can.tabPivot.rotation.x = 0
     this.flash.intensity = 0
     this.burst.clear()
+    this.rise.clear()
   }
 
   get ingredientTotal(): number {
@@ -154,6 +163,7 @@ export class SceneController {
     this.container.removeEventListener('pointerdown', this.onPick)
     this.field.dispose()
     this.burst.dispose()
+    this.rise.dispose()
     this.stop()
     document.removeEventListener('visibilitychange', this.onVisibility)
     this.resizeObserver.disconnect()
@@ -292,6 +302,7 @@ export class SceneController {
     this.applyShake(t, dt)
     this.updateOpening(dt)
     this.field.update(dt, this.mouth) // 캔 입구 위치는 updateOpening이 방금 잰 값을 쓴다
+    this.rise.update(dt, this.can.root.position) // 방울 무리가 떠오르고 흔들리는 캔을 따라간다
     this.easeCamera(dt)
 
     this.renderer.render(this.scene, this.camera)
