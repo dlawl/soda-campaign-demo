@@ -14,14 +14,10 @@
 
 Claude Code로 개발하고, Android Chrome 실기기 테스트로 문제를 찾아 수정했습니다.
 
-## 화면
-
-<!-- 화면 캡처를 여기에 넣습니다 -->
-
-실제 브랜드나 쿠폰이 아닌 개인 데모입니다.
-
 ## 실행
 
 - 실행: `npm install` 후 `npm run dev`
 - 빌드: `npm run build` (결과는 `dist/`)
 - 설명: `NOTES.md`
+
+실제 브랜드나 쿠폰이 아닌 개인 데모입니다.
