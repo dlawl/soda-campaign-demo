@@ -81,7 +81,11 @@ function drawWordmark(ctx: CanvasRenderingContext2D, centerX: number) {
   ctx.restore()
 }
 
-export function createLabelTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+// 둘레의 앞쪽과 뒤쪽 두 곳에 글자를 넣어 어느 쪽으로 돌려도 이름이 보이게 한다
+export const WORDMARK_U = [0.25, 0.75]
+
+/** 라벨 그림만 그린 2D 캔버스. 3D 텍스처와 3D를 못 쓸 때의 평면 캔 그림이 같이 쓴다 */
+export function drawLabelCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
   canvas.height = HEIGHT
@@ -91,11 +95,12 @@ export function createLabelTexture(renderer: THREE.WebGLRenderer): THREE.CanvasT
   drawBackground(ctx)
   drawBubbles(ctx)
   drawBands(ctx)
-  // 둘레의 앞쪽과 뒤쪽 두 곳에 글자를 넣어 어느 쪽으로 돌려도 이름이 보이게 한다
-  drawWordmark(ctx, WIDTH * 0.25)
-  drawWordmark(ctx, WIDTH * 0.75)
+  for (const u of WORDMARK_U) drawWordmark(ctx, WIDTH * u)
+  return canvas
+}
 
-  const texture = new THREE.CanvasTexture(canvas)
+export function createLabelTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const texture = new THREE.CanvasTexture(drawLabelCanvas())
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
   return texture

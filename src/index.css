@@ -85,6 +85,40 @@ body {
   height: 100%;
 }
 
+/* 3D를 켤 수 없을 때의 평면 캔: 제목 아래, 카드와 버튼 위쪽 자리에 둔다 */
+.stage3d--flat {
+  cursor: default;
+}
+
+.flat-can {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 23%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: screen-in 420ms var(--ease-out) both;
+}
+
+/* .stage3d canvas(3D 캔버스를 꽉 채우는 규칙)보다 우선하게 같은 깊이로 쓴다 */
+.stage3d .flat-can__canvas {
+  height: 30vh;
+  width: auto;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.5)) drop-shadow(-10px 0 24px rgba(255, 46, 136, 0.35));
+}
+
+.flat-can__note {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-dim);
+  background: rgba(0, 0, 0, 0.35);
+}
+
 /* 화면 글자와 버튼은 3D 위에 겹친다. 빈 곳을 누르면 아래 3D로 지나간다 */
 .overlay {
   position: absolute;
@@ -512,6 +546,20 @@ body {
 
 .press-btn {
   touch-action: manipulation;
+}
+
+/* ── 재료 모으기 ── */
+.collect-panel {
+  gap: 10px;
+  /* 아래쪽은 재료를 누르는 자리라 버튼이 없다. 빈 곳 누르기가 3D로 지나가게 한다 */
+  pointer-events: none;
+}
+
+.collect-hint {
+  margin: 0;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--color-ink-dim);
 }
 
 /* ── 캔 따기 ── */

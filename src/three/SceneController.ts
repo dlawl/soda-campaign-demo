@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { CAN_TOP_Y, createCan, type CanRig } from './createCan'
 import { SpinControl } from './SpinControl'
 import { FizzBurst } from './FizzBurst'
+import { IngredientField, type CollectInfo } from './IngredientField'
 
 // 캔버스 하나, 장면 하나를 화면이 바뀌어도 계속 쓴다.
 // React는 이 클래스를 한 번 만들고, 화면이 바뀔 때 메서드만 부른다.
@@ -13,10 +14,12 @@ const SHAKE_DURATION = 0.6 // 초
 
 // 화면마다 캔이 놓일 자리. 바라보는 점(lookY)을 내리면 캔이 화면 위쪽으로 올라가고,
 // 거리(extra)를 늘리면 캔이 작아진다. 글자와 버튼이 놓이는 자리를 피하려고 쓴다.
-export type StageLayout = 'title' | 'guide' | 'play' | 'opening' | 'result'
+export type StageLayout = 'title' | 'guide' | 'collect' | 'play' | 'opening' | 'result'
 const LAYOUTS: Record<StageLayout, { lookY: number; extra: number }> = {
   title: { lookY: 0.25, extra: 0 },
   guide: { lookY: -1.05, extra: 1.6 },
+  // 재료 모으기: 캔 둘레를 도는 재료가 화면 안에 다 들어오게 조금 물러난다
+  collect: { lookY: 0.2, extra: 1.2 },
   play: { lookY: -0.45, extra: 0.6 },
   // 캔 따기: 캔 윗부분으로 다가가고, 위로 솟는 음료가 보이게 위쪽을 바라본다
   opening: { lookY: 1.25, extra: -0.4 },
@@ -49,6 +52,10 @@ export class SceneController {
   private openingTime = -1 // 캔 따기 연출이 시작된 뒤 지난 시간. -1이면 연출 중이 아님
   private tabAngle = 0
   private readonly mouth = new THREE.Vector3()
+  private readonly field = new IngredientField()
+  private readonly raycaster = new THREE.Raycaster()
+  private readonly pointer = new THREE.Vector2()
+  private onCollect: ((info: CollectInfo) => void) | null = null
 
   constructor(container: HTMLElement) {
     this.container = container
@@ -67,6 +74,13 @@ export class SceneController {
     this.camera.position.set(0, 0.6, BASE_DISTANCE)
     this.placeCamera()
 
+    this.scene.add(this.field.root)
+    // 재료가 캔 안으로 다 들어가면 캔이 부르르 떤다
+    this.field.onArrive = () => this.shake()
+
+    // 재료 누르기를 끌어서 돌리기보다 먼저 등록한다.
+    // 같은 요소의 이벤트는 등록한 순서로 불리므로, 재료를 맞히면 돌리기로 넘기지 않고 멈출 수 있다.
+    container.addEventListener('pointerdown', this.onPick)
     // 끌기는 캔버스가 아니라 화면 전체(컨테이너)에서 받는다
     this.spin = new SpinControl(container)
 
@@ -82,6 +96,8 @@ export class SceneController {
   /** 화면이 바뀌면 React가 부른다. 카메라가 그 화면에 맞는 자리로 부드럽게 옮겨 간다 */
   setLayout(layout: StageLayout) {
     this.target = LAYOUTS[layout]
+    // 결과 카드에서는 글자가 잘려 보이지 않게, 천천히 돌다가 이름이 정면인 각도에서 멈춘다
+    this.spin.setParked(layout === 'result')
   }
 
   /** 타이밍 성공 때 부른다. 캔이 잠깐 부르르 떨린다 */
@@ -103,7 +119,40 @@ export class SceneController {
     this.burst.clear()
   }
 
+  get ingredientTotal(): number {
+    return this.field.total
+  }
+
+  /** 재료 모으기 시작: 재료 다섯 개를 띄우고, 하나 넣을 때마다 onCollect로 알려 준다 */
+  startCollect(onCollect: (info: CollectInfo) => void) {
+    this.onCollect = onCollect
+    this.field.start()
+  }
+
+  /** 재료 모으기 끝: 남은 재료를 숨기고 더는 알리지 않는다 */
+  stopCollect() {
+    this.onCollect = null
+    this.field.stop()
+  }
+
+  private onPick = (e: PointerEvent) => {
+    if (!this.onCollect) return
+    // 화면 좌표를 -1~1 범위(NDC)로 바꾼 뒤, 카메라에서 그 방향으로 광선을 쏜다
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
+    this.raycaster.setFromCamera(this.pointer, this.camera)
+    const index = this.field.pick(this.raycaster, this.can.root)
+    if (index < 0) return // 빈 곳이나 캔을 눌렀으면 그대로 끌어서 돌리기로
+    const info = this.field.collect(index)
+    if (!info) return
+    // 재료를 맞혔으면 끌어서 돌리기는 시작하지 않는다
+    e.stopImmediatePropagation()
+    this.onCollect(info)
+  }
+
   dispose() {
+    this.container.removeEventListener('pointerdown', this.onPick)
+    this.field.dispose()
     this.burst.dispose()
     this.stop()
     document.removeEventListener('visibilitychange', this.onVisibility)
@@ -242,6 +291,7 @@ export class SceneController {
     this.can.root.position.y = Math.sin(t * 1.3) * 0.07
     this.applyShake(t, dt)
     this.updateOpening(dt)
+    this.field.update(dt, this.mouth) // 캔 입구 위치는 updateOpening이 방금 잰 값을 쓴다
     this.easeCamera(dt)
 
     this.renderer.render(this.scene, this.camera)
