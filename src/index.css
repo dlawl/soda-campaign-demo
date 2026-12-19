@@ -13,6 +13,8 @@
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* 배포 사이트 오른쪽 아래에 호스팅 배지(높이 64px)가 붙어서, 버튼이 그 위에 오게 비워 둔다 */
+  --badge-space: 64px;
 
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -97,7 +99,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 28px);
+  padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + var(--badge-space) + 12px);
   animation: screen-in 420ms var(--ease-out) both;
 }
 
@@ -512,6 +514,71 @@ body {
   touch-action: manipulation;
 }
 
+/* ── 캔 따기 ── */
+/* 3D에서 음료가 터지는 순간(0.45초)에 맞춰 화면 전체가 분홍으로 번쩍한다 */
+.opening-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 45% at 50% 38%, rgba(255, 140, 192, 0.85) 0%, rgba(255, 46, 136, 0.35) 45%, transparent 75%);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: opening-flash 1.6s ease-out 0.45s both;
+}
+
+@keyframes opening-flash {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.opening-pop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* 캔 몸통(분홍)이 아니라 음료가 솟는 어두운 자리 위에 띄워야 읽힌다 */
+  top: 24%;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(88px, 30vw, 150px);
+  line-height: 1;
+  color: var(--color-ink);
+  text-shadow:
+    0 0 18px rgba(255, 140, 192, 0.95),
+    0 0 42px rgba(255, 46, 136, 0.9),
+    0 6px 0 var(--color-brand),
+    0 12px 0 var(--color-night);
+  animation: opening-pop 1.9s var(--ease-pop) 0.45s both;
+}
+
+@keyframes opening-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-12deg);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.15) rotate(4deg);
+  }
+  30% {
+    transform: scale(1) rotate(-2deg);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.02) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1) translateY(-20px);
+  }
+}
+
 /* ── 결과 카드 ── */
 .result-card {
   text-align: center;
@@ -575,6 +642,15 @@ body {
   .speech-bubble,
   .panel,
   .gauge {
+    animation: none;
+  }
+
+  /* 움직임 줄이기 설정이면 번쩍임 없이 글자만 보인다 */
+  .opening-flash {
+    display: none;
+  }
+
+  .opening-pop {
     animation: none;
   }
 }

@@ -4,15 +4,17 @@ import type { SceneController, StageLayout } from './three/SceneController'
 import { TitleScreen } from './screens/TitleScreen'
 import { GuideScreen } from './screens/GuideScreen'
 import { TimingScreen } from './screens/TimingScreen'
+import { OpeningScreen } from './screens/OpeningScreen'
 import { ResultScreen } from './screens/ResultScreen'
 
-type Screen = 'title' | 'guide' | 'timing' | 'result'
+type Screen = 'title' | 'guide' | 'timing' | 'opening' | 'result'
 
 // 화면마다 3D 캔이 놓일 자리
 const LAYOUT_OF: Record<Screen, StageLayout> = {
   title: 'title',
   guide: 'guide',
   timing: 'play',
+  opening: 'opening',
   result: 'result',
 }
 
@@ -32,14 +34,18 @@ export default function App() {
 
   useEffect(() => {
     sceneRef.current?.setLayout(LAYOUT_OF[screen])
+    if (screen === 'opening') sceneRef.current?.openCan()
   }, [screen])
 
   const handleHit = useCallback(() => sceneRef.current?.shake(), [])
   const handleFinish = useCallback((didPass: boolean) => {
     setPassed(didPass)
-    setScreen('result')
+    // 통과하면 캔 따기 연출을 거치고, 실패하면 바로 결과 카드로 간다
+    setScreen(didPass ? 'opening' : 'result')
   }, [])
+  const handleOpened = useCallback(() => setScreen('result'), [])
   const handleRetry = useCallback(() => {
+    sceneRef.current?.resetCan()
     setRound((r) => r + 1)
     setScreen(FIRST_PLAY_SCREEN)
   }, [])
@@ -51,6 +57,7 @@ export default function App() {
         {screen === 'title' && <TitleScreen onStart={() => setScreen('guide')} />}
         {screen === 'guide' && <GuideScreen onNext={() => setScreen('timing')} />}
         {screen === 'timing' && <TimingScreen key={round} onHit={handleHit} onFinish={handleFinish} />}
+        {screen === 'opening' && <OpeningScreen onDone={handleOpened} />}
         {screen === 'result' && <ResultScreen key={round} passed={passed} onRetry={handleRetry} />}
       </div>
     </main>

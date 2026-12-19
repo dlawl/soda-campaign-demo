@@ -7,6 +7,7 @@ export const CAN_RADIUS = 0.62
 const BODY_HALF = 0.95
 const LID_Y = 1.2
 const LID_RADIUS = 0.5
+export const CAN_TOP_Y = LID_Y // 음료가 터져 나오는 높이
 
 export type CanRig = {
   root: THREE.Group // 위치, 기울기, 흔들림을 맡는다
