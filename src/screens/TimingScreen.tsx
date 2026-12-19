@@ -109,8 +109,12 @@ export function TimingScreen({ onHit, onFinish }: Props) {
         </div>
         <ol className="chances" aria-label="기회">
           {shownShots.map((shot, i) => (
-            <li key={i} className={`chances__dot ${shot ? `chances__dot--${shot}` : ''}`}>
-              {shot === 'hit' ? '○' : shot === 'miss' ? '×' : ''}
+            <li
+              key={i}
+              className={`chances__dot ${shot ? `chances__dot--${shot}` : ''}`}
+              aria-label={shot === 'hit' ? '성공' : shot === 'miss' ? '실패' : '남은 기회'}
+            >
+              {shot && <ShotMark shot={shot} />}
             </li>
           ))}
         </ol>
@@ -125,6 +129,16 @@ export function TimingScreen({ onHit, onFinish }: Props) {
         </GlossyButton>
       </footer>
     </section>
+  )
+}
+
+// 성공은 ○, 실패는 ×. 글자로 넣으면 글꼴마다 위아래 여백이 달라 동그라미 가운데에서 비껴 앉으므로,
+// 가운데(12, 12)를 기준으로 직접 그린다
+function ShotMark({ shot }: { shot: Shot }) {
+  return (
+    <svg className="chances__mark" viewBox="0 0 24 24" aria-hidden="true">
+      {shot === 'hit' ? <circle cx="12" cy="12" r="7" /> : <path d="M6.5 6.5 17.5 17.5 M17.5 6.5 6.5 17.5" />}
+    </svg>
   )
 }
 
